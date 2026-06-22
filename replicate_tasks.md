@@ -186,9 +186,10 @@ Description=Autostart HPSDR Transceiver
 After=red-pitaya-bazaar.service
 
 [Service]
-Type=oneshot
-ExecStart=/var/www/apps/sdr_transceiver_hpsdr_122_88/start.sh
+Type=simple
 RemainAfterExit=yes
+ExecStartPre=/bin/sleep 5
+ExecStart=/var/www/apps/sdr_transceiver_hpsdr_122_88/start.sh
 
 [Install]
 WantedBy=multi-user.target

@@ -606,7 +606,7 @@ int main(int argc, char *argv[])
         i2c_nucleo = 1;
       }
     }
-    if(ioctl(i2c_fd, I2C_SLAVE, ADDR_HL2IO) >= 0)
+    if(getenv("NO_HL2IO") == NULL && ioctl(i2c_fd, I2C_SLAVE, ADDR_HL2IO) >= 0)
     {
       uint8_t reset_buf[2] = {5, 1}; // REG_CONTROL = 1
       if(write(i2c_fd, reset_buf, 2) > 0)
@@ -804,12 +804,15 @@ int main(int argc, char *argv[])
   }
   pthread_detach(thread);
 
-  if(pthread_create(&thread, NULL, hl2io_adc_thread, NULL) < 0)
+  if(getenv("NO_HL2IO") == NULL)
   {
-    perror("pthread_create");
-    return EXIT_FAILURE;
+    if(pthread_create(&thread, NULL, hl2io_adc_thread, NULL) < 0)
+    {
+      perror("pthread_create");
+      return EXIT_FAILURE;
+    }
+    pthread_detach(thread);
   }
-  pthread_detach(thread);
 
   while(1)
   {
