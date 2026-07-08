@@ -24,6 +24,7 @@ target_include_directories(hl2io_board PRIVATE
 target_link_libraries(hl2io_board
     pico_stdlib
     hardware_i2c
+    hardware_adc
     pico_i2c_slave
 )
 

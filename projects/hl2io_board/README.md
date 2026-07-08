@@ -1,39 +1,42 @@
-# HL2IO Board Pico Firmware
+# Project Hermes: Pico-SDR Bridge Specification
 
-This is a Raspberry Pi Pico (RP2040) firmware project that emulates the behavior of the HL2IO board. It acts as an I2C slave on address `0x1D`, accepts 40-bit transmit frequency updates to switch relay filter bands, and monitors the PTT input.
+## Overview
+This project uses a Raspberry Pi Pico as a hardware bridge between a Red Pitaya (running `sdr_transceiver_hpsdr`) and peripheral hardware like the PCA9555 GPIO expander.
 
-## Features
-- Listen on 7-bit I2C address `0x1D` (standard HL2IO Pico address).
-- Decode the 40-bit transmit frequency (in Hz) from registers `0` through `4`.
-- Dynamically toggle GPIO pins corresponding to selected amateur bands (160m, 80m, 40m, 20m, 15m, 10m, 6m).
-- Detect PTT states (Transmit / Receive) on a hardware pin with pull-down protection.
-- Print live status and logs via the USB Serial debug console.
+## System Architecture
 
-## Wiring Table
+### 1. Red Pitaya (I2C Master)
+*   **Source:** `sdr-transceiver-hpsdr.c`
+*   **Bus:** `/dev/i2c-0`
+*   **Target:** Raspberry Pi Pico (Slave Address `0x1D`)
+*   **Trigger:** Sends data whenever Frequency, PTT, Attenuation, or Drive level changes.
 
-| Signal | Red Pitaya Pin (STEMlab 125-14) | Raspberry Pi Pico Pin | Logic Level |
+### 2. Raspberry Pi Pico (I2C Slave & Master)
+*   **Language:** MicroPython
+*   **Bus 0 (Slave):** GPIO 20 (SDA), GPIO 21 (SCL) - Receives SDR state.
+*   **Bus 1 (Master):** GPIO 18 (SDA), GPIO 19 (SCL) - Controls PCA9555.
+*   **Expansion:** PCA9555 at address `0x20` for bandpass filter and relay switching.
+
+## I2C Protocol Specification
+The communication uses a fixed-length packet of 22 bytes.
+
+| Offset | Data Type | Field | Description |
 | :--- | :--- | :--- | :--- |
-| **I2C SDA** | **E2 Connector Pin 11** (MIO51) | **GP14** (Pin 19) | 3.3V (Shared) |
-| **I2C SCL** | **E2 Connector Pin 10** (MIO50) | **GP15** (Pin 20) | 3.3V (Shared) |
-| **GND** | **E1/E2 Connector GND** | **Any GND Pin** | Common Ground |
-| **PTT Input** | **E1 Connector Pin 3 (DIO0_P)** | **GP13** (Pin 17) | 3.3V Input |
+| 0 | uint32 (LE) | RX1 Freq | Receiver 1 frequency in Hz |
+| 4 | uint32 (LE) | TX1 Freq | Transmitter 1 frequency in Hz |
+| 8 | uint32 (LE) | RX2 Freq | Receiver 2 frequency in Hz |
+| 12 | uint32 (LE) | TX2 Freq | Transmitter 2 frequency in Hz |
+| 16 | uint32 (LE) | Attenuation| RX Attenuation value |
+| 20 | uint8 | PTT | 0 = RX, 1 = TX |
+| 21 | uint8 | Drive | TX Drive Level (0-255) |
 
-*Note: GP25 (Onboard Pico LED) will illuminate when PTT is active (TRANSMIT state).*
+## Hardware Mapping
+*   **Pico Pins:**
+    *   I2C0 (Slave): SDA=GP20, SCL=GP21
+    *   I2C1 (Master): SDA=GP18, SCL=GP19
+*   **PCA9555 Port 0:** Reserved for Bandpass Filter selection (160m - 10m).
+*   **PCA9555 Port 1:** Reserved for PTT and Antenna Switching.
 
-## Compilation Instructions
-
-To compile the firmware, you need the [Raspberry Pi Pico SDK](https://github.com/raspberrypi/pico-sdk) installed and the `PICO_SDK_PATH` environment variable set.
-
-```bash
-# Create build directory
-mkdir build
-cd build
-
-# Run CMake configuration (specifying your Pico SDK path if not in env)
-cmake -DPICO_SDK_PATH=/path/to/pico-sdk ..
-
-# Compile the firmware
-make
-```
-
-After compilation, copy the generated `hl2io_board.uf2` file onto your Raspberry Pi Pico in Bootsel mode.
+## Software Requirements
+*   Red Pitaya: Custom C build of `projects/sdr_tranceiver_hpsdr_122_88/server/sdr-transceiver-hpsdr.c`.
+*   Pico: MicroPython with `ustruct` and custom `i2c_slave` bare-metal library.
