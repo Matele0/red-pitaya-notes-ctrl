@@ -214,7 +214,7 @@ A modified clone of `scripts/debian.sh` that:
 
 Launches the entire build pipeline for the 122.88 MHz image:
 ```bash
-source /opt/Xilinx/2025.2.1/Vitis/settings64.sh
+source /opt/Xilinx/2026.1/Vitis/settings64.sh
 
 DATE=`date +%Y%m%d`
 
