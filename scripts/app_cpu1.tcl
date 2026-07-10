@@ -1,4 +1,7 @@
 
+package require hsi
+namespace import -force hsi::*
+
 set project_name [lindex $argv 0]
 
 set proc_name ps7_cortexa9_1
@@ -20,3 +23,4 @@ set_property CONFIG.extra_compiler_flags { -g -DUSE_AMP=1 -DSTDOUT_REDIR=1} [get
 generate_bsp -proc $proc_name -dir $cpu1_path/app_cpu1_bsp
 
 close_hw_design [current_hw_design]
+exit

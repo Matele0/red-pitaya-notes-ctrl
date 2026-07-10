@@ -17,13 +17,13 @@ DEST_IMG="red-pitaya-debian-122_88-armhf-$DATE.img"
 
 if [ ! -f "$BASE_IMG" ]; then
   echo "Base image $BASE_IMG not found. Building base image from scratch (this will take a while)..."
-  sudo sh scripts/image.sh scripts/debian-122_88.sh "$BASE_IMG" 2048
+  sudo -S sh scripts/image.sh scripts/debian-122_88.sh "$BASE_IMG" 2048
 fi
 
 echo "Copying base image to $DEST_IMG..."
 cp "$BASE_IMG" "$DEST_IMG"
 
 echo "Updating image with projects and compiling..."
-sudo sh scripts/image-update.sh scripts/debian-122_88.sh "$DEST_IMG"
+sudo -S sh scripts/image-update.sh scripts/debian-122_88.sh "$DEST_IMG"
 
 zip red-pitaya-debian-122_88-armhf-$DATE.zip "$DEST_IMG"

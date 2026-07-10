@@ -1,4 +1,7 @@
 
+package require hsi
+namespace import -force hsi::*
+
 set project_name [lindex $argv 0]
 
 set proc_name [lindex $argv 1]
@@ -20,3 +23,4 @@ hsi generate_target -dir $tree_path
 
 hsi close_sw_design [hsi current_sw_design]
 hsi close_hw_design [hsi current_hw_design]
+exit

@@ -1,4 +1,7 @@
 
+package require hsi
+namespace import -force hsi::*
+
 set project_name [lindex $argv 0]
 
 set proc_name [lindex $argv 1]
@@ -18,3 +21,4 @@ hsi add_library xilrsa
 hsi generate_app -proc $proc_name -app zynq_fsbl -dir $fsbl_path -compile
 
 hsi close_hw_design [hsi current_hw_design]
+exit

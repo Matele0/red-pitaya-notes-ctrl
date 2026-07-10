@@ -187,6 +187,8 @@ module axi_hub #
   localparam integer STS_SIZE = STS_DATA_WIDTH / 32;
   localparam integer STS_WIDTH = STS_SIZE > 1 ? $clog2(STS_SIZE) : 1;
 
+
+
   reg [3:0] int_awcntr_reg = 4'd0;
   reg [3:0] int_arcntr_reg = 4'd0;
 

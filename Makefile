@@ -13,7 +13,7 @@ PART = xc7z010clg400-1
 PROC = ps7_cortexa9_0
 
 VIVADO = vivado -nolog -nojournal -mode batch
-XSCT = xsct
+XSCT = xsdb
 RM = rm -rf
 
 INITRAMFS_TAG = 3.22
