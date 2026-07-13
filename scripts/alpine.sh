@@ -7,6 +7,9 @@ firmware_tar=linux-firmware-other-20260519-r0.apk
 firmware_url=$alpine_url/main/armv7/$firmware_tar
 
 linux_dir=tmp/linux-6.18
+if [ -d /tmp/linux-6.18 ]; then
+  linux_dir=/tmp/linux-6.18
+fi
 linux_ver=6.18.38-xilinx
 
 modules_dir=alpine-modloop/lib/modules/$linux_ver
@@ -71,6 +74,17 @@ do
   cp -r projects/$p/app/* $root_dir/media/mmcblk0p1/apps/$p/
   cp tmp/$p.bit $root_dir/media/mmcblk0p1/apps/$p/
 done
+
+# Download and cache ft8d and wsprd tarballs on host
+mkdir -p tmp
+test -f tmp/ft8d.tar.gz || curl -L https://github.com/pavel-demin/ft8d/archive/master.tar.gz -o tmp/ft8d.tar.gz
+test -f tmp/wsprd.tar.gz || curl -L https://github.com/pavel-demin/wsprd/archive/master.tar.gz -o tmp/wsprd.tar.gz
+
+cp tmp/ft8d.tar.gz $root_dir/media/mmcblk0p1/apps/
+cp tmp/wsprd.tar.gz $root_dir/media/mmcblk0p1/apps/
+
+find $root_dir/etc -type f -exec sed -i 's/\r$//' {} + 2>/dev/null
+find $root_dir/media/mmcblk0p1/apps -type f \( -name "*.sh" -o -name "*.cron" -o -name "*.cfg" -o -name "*.html" -o -name "*.css" -o -name "*.js" \) -exec sed -i 's/\r$//' {} + 2>/dev/null
 
 cp -r alpine-apk/sbin $root_dir/
 
@@ -145,24 +159,19 @@ lbu commit -d
 
 apk add make gcc gfortran linux-headers
 
+# Compile ft8d and wsprd using pre-copied tarballs
 ft8d_dir=/media/mmcblk0p1/apps/ft8d
 ft8d_tar=/media/mmcblk0p1/apps/ft8d.tar.gz
-ft8d_url=https://github.com/pavel-demin/ft8d/archive/master.tar.gz
-
-curl -L \$ft8d_url -o \$ft8d_tar
 mkdir -p \$ft8d_dir
 tar -zxf \$ft8d_tar --strip-components=1 --directory=\$ft8d_dir
-rm \$ft8d_tar
+rm -f \$ft8d_tar
 make -C \$ft8d_dir
 
 wsprd_dir=/media/mmcblk0p1/apps/wsprd
 wsprd_tar=/media/mmcblk0p1/apps/wsprd.tar.gz
-wsprd_url=https://github.com/pavel-demin/wsprd/archive/master.tar.gz
-
-curl -L \$wsprd_url -o \$wsprd_tar
 mkdir -p \$wsprd_dir
 tar -zxf \$wsprd_tar --strip-components=1 --directory=\$wsprd_dir
-rm \$wsprd_tar
+rm -f \$wsprd_tar
 make -C \$wsprd_dir
 
 for p in server $projects $projects_122_88
@@ -178,6 +187,7 @@ cp -r $root_dir/media/mmcblk0p1/cache .
 cp $root_dir/media/mmcblk0p1/red-pitaya.apkovl.tar.gz .
 
 cp -r alpine/wifi .
+find wifi -type f -exec sed -i 's/\r$//' {} + 2>/dev/null
 
 hostname -F /etc/hostname
 

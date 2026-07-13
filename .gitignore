@@ -10,3 +10,7 @@ tmp
 uImage
 .vscode
 .Xil
+# Ignore compiled binaries in project servers
+projects/*/server/sdr-receiver-hpsdr
+projects/*/server/sdr-transceiver-hpsdr
+projects/*/server/sdr-transceiver-hpsdr-thetis

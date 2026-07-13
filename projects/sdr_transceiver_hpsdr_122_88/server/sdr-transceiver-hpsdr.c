@@ -401,7 +401,7 @@ void icom_write()
 
 int main(int argc, char *argv[])
 {
-  int fd, i, j, size;
+  int fd, i, j, size, rc;
   struct sched_param param;
   pthread_attr_t attr;
   pthread_t thread;
@@ -717,8 +717,9 @@ int main(int argc, char *argv[])
   pthread_attr_setschedpolicy(&attr, SCHED_FIFO);
   param.sched_priority = 99;
   pthread_attr_setschedparam(&attr, &param);
-  if(pthread_create(&thread, &attr, handler_keyer, NULL) < 0)
+  if((rc = pthread_create(&thread, &attr, handler_keyer, NULL)) != 0)
   {
+    errno = rc;
     perror("pthread_create");
     return EXIT_FAILURE;
   }
@@ -813,8 +814,9 @@ int main(int argc, char *argv[])
           /* reset rx los */
           *lo_rst &= ~3;
           *lo_rst |= 3;
-          if(pthread_create(&thread, NULL, handler_ep6, NULL) < 0)
+          if((rc = pthread_create(&thread, NULL, handler_ep6, NULL)) != 0)
           {
+            errno = rc;
             perror("pthread_create");
             return EXIT_FAILURE;
           }

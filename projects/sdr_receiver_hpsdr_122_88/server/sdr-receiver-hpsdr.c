@@ -33,7 +33,7 @@ void *handler_ep6(void *arg);
 
 int main(int argc, char *argv[])
 {
-  int fd, i;
+  int fd, i, rc;
   ssize_t size;
   pthread_t thread;
   volatile void *cfg, *sts;
@@ -166,8 +166,9 @@ int main(int argc, char *argv[])
         addr_ep6.sin_port = addr_from.sin_port;
         enable_thread = 1;
         active_thread = 1;
-        if(pthread_create(&thread, NULL, handler_ep6, NULL) < 0)
+        if((rc = pthread_create(&thread, NULL, handler_ep6, NULL)) != 0)
         {
+          errno = rc;
           perror("pthread_create");
           return EXIT_FAILURE;
         }

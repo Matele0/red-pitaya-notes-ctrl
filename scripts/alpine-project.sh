@@ -7,6 +7,9 @@ firmware_tar=linux-firmware-other-20260519-r0.apk
 firmware_url=$alpine_url/main/armv7/$firmware_tar
 
 linux_dir=tmp/linux-6.18
+if [ -d /tmp/linux-6.18 ]; then
+  linux_dir=/tmp/linux-6.18
+fi
 linux_ver=6.18.38-xilinx
 
 modules_dir=alpine-modloop/lib/modules/$linux_ver
@@ -67,6 +70,9 @@ mkdir -p $root_dir/media/mmcblk0p1/apps/$project
 cp -r projects/$project/server/* $root_dir/media/mmcblk0p1/apps/$project/
 cp -r projects/$project/app/* $root_dir/media/mmcblk0p1/apps/$project/
 cp tmp/$project.bit $root_dir/media/mmcblk0p1/apps/$project/
+
+find $root_dir/etc -type f -exec sed -i 's/\r$//' {} + 2>/dev/null
+find $root_dir/media/mmcblk0p1/apps -type f \( -name "*.sh" -o -name "*.cron" -o -name "*.cfg" -o -name "*.html" -o -name "*.css" -o -name "*.js" \) -exec sed -i 's/\r$//' {} + 2>/dev/null
 
 cp -r alpine-apk/sbin $root_dir/
 
@@ -151,6 +157,7 @@ rm -f apps/$project/index.html
 cp apps/$project/start.sh .
 
 cp -r alpine/wifi .
+find wifi -type f -exec sed -i 's/\r$//' {} + 2>/dev/null
 
 hostname -F /etc/hostname
 

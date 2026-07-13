@@ -9,23 +9,37 @@
 LD_LIBRARY_PATH =
 
 NAME = led_blinker
-PART = xc7z010clg400-1
+PART = xc7z020clg400-1
 PROC = ps7_cortexa9_0
 
 VIVADO = vivado -nolog -nojournal -mode batch
 XSCT = xsct
+BOOTGEN = bootgen
+
 RM = rm -rf
 
 INITRAMFS_TAG = 3.24
 LINUX_TAG = 6.18
 DTREE_TAG = xilinx_v2025.2
 
+# Detect WSL (Windows Subsystem for Linux)
 INITRAMFS_DIR = tmp/initramfs-$(INITRAMFS_TAG)
 LINUX_DIR = tmp/linux-$(LINUX_TAG)
 DTREE_DIR = tmp/device-tree-xlnx-$(DTREE_TAG)
 
 LINUX_TAR = tmp/linux-$(LINUX_TAG).tar.xz
 DTREE_TAR = tmp/device-tree-xlnx-$(DTREE_TAG).tar.gz
+
+# Detect WSL (Windows Subsystem for Linux)
+ifeq ($(shell uname -r | grep -q -i microsoft && echo yes),yes)
+  XILINX_WIN_DIR ?= D:/AMDDesignTools/2025.2
+  VIVADO = cmd.exe /c "$(XILINX_WIN_DIR)/Vivado/bin/vivado.bat" -nolog -nojournal -mode batch
+  XSCT = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/xsct.bat"
+  BOOTGEN = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/bootgen.bat"
+
+  # Speed up Linux kernel build and avoid NTFS case-insensitivity issues by extracting and building in WSL ext4 filesystem
+  LINUX_DIR = /tmp/linux-$(LINUX_TAG)
+endif
 
 INITRAMFS_URL = https://dl-cdn.alpinelinux.org/alpine/v$(INITRAMFS_TAG)/releases/armv7/netboot/initramfs-lts
 LINUX_URL = https://cdn.kernel.org/pub/linux/kernel/v6.x/linux-$(LINUX_TAG).38.tar.xz
@@ -67,7 +81,7 @@ $(LINUX_DIR): $(LINUX_TAR) $(RTL8188_TAR)
 	tar -Jxf $< --strip-components=1 --directory=$@
 	mkdir -p $@/drivers/net/wireless/realtek/rtl8188eu
 	tar -zxf $(RTL8188_TAR) --strip-components=1 --directory=$@/drivers/net/wireless/realtek/rtl8188eu
-	patch -d tmp -p 0 < patches/linux-$(LINUX_TAG).patch
+	patch -d $(dir $(LINUX_DIR)) -p 0 < patches/linux-$(LINUX_TAG).patch
 	cp patches/cma.c $@/drivers/char
 	cp patches/xilinx_devcfg.c $@/drivers/char
 	cp patches/xilinx_zynq_defconfig $@/arch/arm/configs
@@ -88,16 +102,16 @@ zImage.bin: $(LINUX_DIR)
 	cp $</arch/arm/boot/zImage $@
 
 initrd.bin: $(INITRAMFS_DIR)
-	cd $< && find . | sort | cpio -o -H newc | gzip -9 -n > ../../$@
+	cd $< && find . | sort | cpio -o -H newc | gzip -9 -n > $(abspath $@)
 	truncate -s 4M $@
 
 boot.bin: tmp/$(NAME).fsbl/executable.elf tmp/ssbl.elf initrd.dtb zImage.bin initrd.bin
 	echo "img:{[bootloader] tmp/$(NAME).fsbl/executable.elf tmp/ssbl.elf [load=0x2000000] initrd.dtb [load=0x2008000] zImage.bin [load=0x3000000] initrd.bin}" > tmp/boot.bif
-	bootgen -image tmp/boot.bif -w -o $@
+	$(BOOTGEN) -image tmp/boot.bif -w -o $@
 
 boot-rootfs.bin: tmp/$(NAME).fsbl/executable.elf tmp/ssbl.elf rootfs.dtb zImage.bin
 	echo "img:{[bootloader] tmp/$(NAME).fsbl/executable.elf tmp/ssbl.elf [load=0x2000000] rootfs.dtb [load=0x2008000] zImage.bin}" > tmp/boot-rootfs.bif
-	bootgen -image tmp/boot-rootfs.bif -w -o $@
+	$(BOOTGEN) -image tmp/boot-rootfs.bif -w -o $@
 
 initrd.dtb: tmp/$(NAME).tree/system-top.dts
 	dtc -I dts -O dtb -o $@ -i tmp/$(NAME).tree -i dts dts/initrd.dts

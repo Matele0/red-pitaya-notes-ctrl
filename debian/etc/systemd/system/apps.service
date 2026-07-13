@@ -1,0 +1,12 @@
+[Unit]
+Description=Red Pitaya Apps Server
+After=network.target
+
+[Service]
+Type=simple
+ExecStart=/apps/apps-start.sh
+Restart=always
+LimitRTPRIO=99
+
+[Install]
+WantedBy=multi-user.target
