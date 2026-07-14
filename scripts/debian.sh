@@ -89,8 +89,8 @@ if [ $skip_bootstrap -eq 0 ]; then
 
   rm $root_dir/etc/apt/sources.list
 
-  cp -r debian/etc/apt $root_dir/etc/
-  cp -r debian/etc/systemd $root_dir/etc/
+cp -r debian/etc/apt $root_dir/etc/
+cp -r debian/etc/systemd $root_dir/etc/
 
   chroot $root_dir <<- EOF_CHROOT
 export LANG=C
@@ -99,21 +99,6 @@ export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 /debootstrap/debootstrap --second-stage
-EOF_CHROOT
-
-  mount -t proc /proc $root_dir/proc
-  mount -t sysfs /sys $root_dir/sys
-  mount --bind /dev $root_dir/dev
-  mount --bind /dev/pts $root_dir/dev/pts
-  mkdir -p /var/tmp/apt-cache-debian
-  mkdir -p $root_dir/var/cache/apt/archives
-  mount --bind /var/tmp/apt-cache-debian $root_dir/var/cache/apt/archives
-
-  chroot $root_dir <<- EOF_CHROOT
-export LANG=C
-export LC_ALL=C
-export DEBIAN_FRONTEND=noninteractive
-export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
 
 apt-get update
 apt-get -y upgrade
@@ -134,6 +119,7 @@ apt-get -y install openssh-server ca-certificates chrony fake-hwclock \
   make gcc gfortran libconfig-dev libasound2-dev alsa-utils
 
 systemctl enable dhcpcd
+systemctl enable sdr-transceiver-hpsdr
 
 systemctl disable hostapd
 systemctl disable dnsmasq
@@ -155,13 +141,6 @@ history -c
 
 sync
 EOF_CHROOT
-
-  umount $root_dir/var/cache/apt/archives
-  umount $root_dir/dev/pts
-  umount $root_dir/dev
-  umount $root_dir/sys
-  umount $root_dir/proc
-fi
 
 cp -r debian/etc $root_dir/
 

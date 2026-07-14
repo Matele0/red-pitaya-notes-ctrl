@@ -42,6 +42,11 @@
 #define ADDR_DAC1 0x61 /* MCP4725 address 1 */
 #define ADDR_ARDUINO 0x40 /* G8NJJ Arduino sketch */
 #define ADDR_NUCLEO 0x55 /* NUCLEO-G071RB */
+#define ADDR_HL2IO 0x1D /* HL2IO board Pico */
+
+#define REG_RX1_ATT       9
+#define REG_RX2_ATT       10
+#define REG_TX_DRIVE      11
 
 volatile uint32_t *rx_freq, *tx_freq, *alex, *dac_freq;
 volatile uint16_t *rx_rate, *rx_cntr, *tx_cntr, *dac_cntr, *adc_cntr;
@@ -77,6 +82,7 @@ int i2c_dac0 = 0;
 int i2c_dac1 = 0;
 int i2c_arduino = 0;
 int i2c_nucleo = 0;
+int i2c_hl2io = 0;
 
 uint16_t i2c_pene_data = 0;
 uint16_t i2c_alex_data = 0;
@@ -119,6 +125,105 @@ int cw_memory[2] = {0, 0};
 int cw_ptt_delay = 0;
 
 uint16_t rx_sync_data = 0;
+
+pthread_mutex_t i2c_mutex = PTHREAD_MUTEX_INITIALIZER;
+volatile uint16_t hl2io_adc0 = 0;
+volatile uint16_t hl2io_adc1 = 0;
+uint8_t hermes_drive = 0;
+
+extern uint32_t freq_data[3];
+extern uint16_t alex_data_0;
+
+void hermes_update()
+{
+  if(!i2c_hl2io) return;
+
+  uint32_t rx1 = freq_data[1];
+  uint32_t tx1 = freq_data[0];
+  uint32_t rx2 = freq_data[2];
+  uint32_t tx2 = 0;
+  uint32_t att = rx_att_data;
+  uint8_t ptt = (alex_data_0 & 0x01) | cw_ptt;
+  uint8_t drive = hermes_drive;
+
+  static uint32_t last_rx1 = 0;
+  static uint32_t last_tx1 = 0;
+  static uint32_t last_rx2 = 0;
+  static uint32_t last_att = 999;
+  static uint8_t last_ptt = 99;
+  static uint8_t last_drive = 99;
+
+  if (rx1 == last_rx1 && tx1 == last_tx1 && rx2 == last_rx2 &&
+      att == last_att && ptt == last_ptt && drive == last_drive)
+  {
+    return;
+  }
+
+  last_rx1 = rx1;
+  last_tx1 = tx1;
+  last_rx2 = rx2;
+  last_att = att;
+  last_ptt = ptt;
+  last_drive = drive;
+
+  uint8_t buffer[22];
+  // Pack 5 uint32_t in Little Endian
+  buffer[0] = rx1 & 0xff;
+  buffer[1] = (rx1 >> 8) & 0xff;
+  buffer[2] = (rx1 >> 16) & 0xff;
+  buffer[3] = (rx1 >> 24) & 0xff;
+
+  buffer[4] = tx1 & 0xff;
+  buffer[5] = (tx1 >> 8) & 0xff;
+  buffer[6] = (tx1 >> 16) & 0xff;
+  buffer[7] = (tx1 >> 24) & 0xff;
+
+  buffer[8] = rx2 & 0xff;
+  buffer[9] = (rx2 >> 8) & 0xff;
+  buffer[10] = (rx2 >> 16) & 0xff;
+  buffer[11] = (rx2 >> 24) & 0xff;
+
+  buffer[12] = tx2 & 0xff;
+  buffer[13] = (tx2 >> 8) & 0xff;
+  buffer[14] = (tx2 >> 16) & 0xff;
+  buffer[15] = (tx2 >> 24) & 0xff;
+
+  buffer[16] = att & 0xff;
+  buffer[17] = (att >> 8) & 0xff;
+  buffer[18] = (att >> 16) & 0xff;
+  buffer[19] = (att >> 24) & 0xff;
+
+  buffer[20] = ptt;
+  buffer[21] = drive;
+
+  pthread_mutex_lock(&i2c_mutex);
+  ioctl(i2c_fd, I2C_SLAVE, ADDR_HL2IO);
+  write(i2c_fd, buffer, 22);
+  pthread_mutex_unlock(&i2c_mutex);
+}
+
+void *hl2io_adc_thread(void *arg)
+{
+  while(1)
+  {
+    usleep(50000); // Poll every 50 ms
+  }
+  return NULL;
+}
+
+void hl2io_write_freq(uint32_t freq)
+{
+  hermes_update();
+}
+
+void hl2io_write_reg(uint8_t reg, uint8_t val)
+{
+  if(reg == REG_TX_DRIVE)
+  {
+    hermes_drive = val;
+  }
+  hermes_update();
+}
 
 ssize_t i2c_write_addr_data8(int fd, uint8_t addr, uint8_t data)
 {
@@ -535,6 +640,14 @@ int main(int argc, char *argv[])
         i2c_nucleo = 1;
       }
     }
+    if(getenv("NO_HL2IO") == NULL && ioctl(i2c_fd, I2C_SLAVE, ADDR_HL2IO) >= 0)
+    {
+      if(write(i2c_fd, "INIT", 4) > 0)
+      {
+        i2c_hl2io = 1;
+        hermes_update();
+      }
+    }
     if(ioctl(i2c_fd, I2C_SLAVE, ADDR_CODEC) >= 0)
     {
       /* reset */
@@ -683,6 +796,7 @@ int main(int argc, char *argv[])
   }
 
   calc_log_lookup();
+  hl2io_write_freq(600000);
 
   if((sock_ep2 = socket(AF_INET, SOCK_DGRAM, 0)) < 0)
   {
@@ -724,6 +838,16 @@ int main(int argc, char *argv[])
     return EXIT_FAILURE;
   }
   pthread_detach(thread);
+
+  if(getenv("NO_HL2IO") == NULL)
+  {
+    if(pthread_create(&thread, NULL, hl2io_adc_thread, NULL) < 0)
+    {
+      perror("pthread_create");
+      return EXIT_FAILURE;
+    }
+    pthread_detach(thread);
+  }
 
   while(1)
   {
@@ -786,8 +910,10 @@ int main(int argc, char *argv[])
             for(j = 0; j < 504; j += 8) *codec = *(uint32_t *)(buffer[i] + 16 + j);
             for(j = 0; j < 504; j += 8) *codec = *(uint32_t *)(buffer[i] + 528 + j);
           }
+          pthread_mutex_lock(&i2c_mutex);
           process_ep2(buffer[i] + 11);
           process_ep2(buffer[i] + 523);
+          pthread_mutex_unlock(&i2c_mutex);
           break;
         case 0x0002feef:
           reply[2] = 2 + active_thread;
@@ -832,6 +958,7 @@ int main(int argc, char *argv[])
       alex_update = 1;
     }
 
+    pthread_mutex_lock(&i2c_mutex);
     if(alex_update)
     {
       alex_update = 0;
@@ -856,6 +983,7 @@ int main(int argc, char *argv[])
       nucleo_update = 0;
       nucleo_write();
     };
+    pthread_mutex_unlock(&i2c_mutex);
   }
   close(sock_ep2);
 
@@ -999,6 +1127,7 @@ void process_ep2(uint8_t *frame)
           i2c_write_addr_data24(i2c_fd, 0x4, data32);
         }
       }
+      hermes_update();
       break;
     case 2:
     case 3:
@@ -1009,6 +1138,7 @@ void process_ep2(uint8_t *frame)
       if(freq_data[0] != freq)
       {
         freq_data[0] = freq;
+        hl2io_write_freq(freq);
         icom_write();
         alex_update = 1;
         if(i2c_misc) misc_update = 1;
@@ -1035,6 +1165,7 @@ void process_ep2(uint8_t *frame)
       if(freq_data[1] != freq)
       {
         freq_data[1] = freq;
+        hl2io_write_freq(freq);
         if(rx_sync_data)
         {
           /* reset rx los */
@@ -1166,6 +1297,7 @@ void process_ep2(uint8_t *frame)
 
       /* configure level */
       data = frame[1];
+      hl2io_write_reg(REG_TX_DRIVE, data);
       if(i2c_level)
       {
         if(i2c_level_data != data)
@@ -1221,6 +1353,7 @@ void process_ep2(uint8_t *frame)
     case 20:
     case 21:
       rx_att_data = frame[4] & 0x1f;
+      hl2io_write_reg(REG_RX1_ATT, rx_att_data);
       if(i2c_misc)
       {
         data = frame[4] & 0x1f;
@@ -1258,6 +1391,7 @@ void process_ep2(uint8_t *frame)
       break;
     case 22:
     case 23:
+      hl2io_write_reg(REG_RX2_ATT, frame[1] & 0x1f);
       if(i2c_misc)
       {
         data = frame[1] & 0x1f;
@@ -1448,10 +1582,12 @@ void *handler_ep6(void *arg)
       }
       else if(header_offset == 16)
       {
-        value = xadc[16] >> 3;
+        // value = xadc[16] >> 3;
+        value = i2c_hl2io ? hl2io_adc0 : (xadc[16] >> 3);
         pointer[4] = (value >> 8) & 0xff;
         pointer[5] = value & 0xff;
-        value = xadc[17] >> 3;
+        // value = xadc[17] >> 3;
+        value = i2c_hl2io ? hl2io_adc1 : (xadc[17] >> 3);
         pointer[6] = (value >> 8) & 0xff;
         pointer[7] = value & 0xff;
       }
@@ -1506,6 +1642,7 @@ static inline void cw_on()
   /* PTT on */
   *tx_rst |= 32;
   cw_ptt = 1;
+  hermes_update();
   *tx_rst |= 16;
   tx_mux_data = 1;
   if(i2c_codec && dac_level_data > 0)
@@ -1546,6 +1683,7 @@ static inline void cw_ptt_off()
   /* PTT off */
   *tx_rst &= ~32;
   cw_ptt = 0;
+  hermes_update();
   /* reset tx fifo */
   *tx_rst &= ~1;
   *tx_rst |= 1;

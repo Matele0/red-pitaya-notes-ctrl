@@ -231,7 +231,7 @@ cell xilinx.com:ip:fir_compiler fir_0 {
   SAMPLE_FREQUENCY 0.768
   CLOCK_FREQUENCY 122.88
   OUTPUT_ROUNDING_MODE Convergent_Rounding_to_Even
-  OUTPUT_WIDTH 26
+  OUTPUT_WIDTH 24
   HAS_ARESETN true
 } {
   S_AXIS_DATA conv_0/M_AXIS
@@ -242,8 +242,8 @@ cell xilinx.com:ip:fir_compiler fir_0 {
 # Create axis_dwidth_converter
 cell xilinx.com:ip:axis_dwidth_converter conv_1 {
   S_TDATA_NUM_BYTES.VALUE_SRC USER
-  S_TDATA_NUM_BYTES 4
-  M_TDATA_NUM_BYTES 40
+  S_TDATA_NUM_BYTES 3
+  M_TDATA_NUM_BYTES 30
 } {
   S_AXIS fir_0/M_AXIS_DATA
   aclk /pll_0/clk_out1
@@ -254,9 +254,9 @@ cell xilinx.com:ip:axis_dwidth_converter conv_1 {
 cell xilinx.com:ip:axis_subset_converter subset_0 {
   S_TDATA_NUM_BYTES.VALUE_SRC USER
   M_TDATA_NUM_BYTES.VALUE_SRC USER
-  S_TDATA_NUM_BYTES 40
+  S_TDATA_NUM_BYTES 30
   M_TDATA_NUM_BYTES 32
-  TDATA_REMAP {16'b0000000000000000,tdata[263:256],tdata[271:264],tdata[279:272],tdata[295:288],tdata[303:296],tdata[311:304],tdata[199:192],tdata[207:200],tdata[215:208],tdata[231:224],tdata[239:232],tdata[247:240],tdata[135:128],tdata[143:136],tdata[151:144],tdata[167:160],tdata[175:168],tdata[183:176],tdata[71:64],tdata[79:72],tdata[87:80],tdata[103:96],tdata[111:104],tdata[119:112],tdata[7:0],tdata[15:8],tdata[23:16],tdata[39:32],tdata[47:40],tdata[55:48]}
+  TDATA_REMAP {16'b0000000000000000,tdata[199:192],tdata[207:200],tdata[215:208],tdata[223:216],tdata[231:224],tdata[239:232],tdata[151:144],tdata[159:152],tdata[167:160],tdata[175:168],tdata[183:176],tdata[191:184],tdata[103:96],tdata[111:104],tdata[119:112],tdata[127:120],tdata[135:128],tdata[143:136],tdata[55:48],tdata[63:56],tdata[71:64],tdata[79:72],tdata[87:80],tdata[95:88],tdata[7:0],tdata[15:8],tdata[23:16],tdata[31:24],tdata[39:32],tdata[47:40]}
 } {
   S_AXIS conv_1/M_AXIS
   aclk /pll_0/clk_out1

@@ -166,7 +166,7 @@ cell xilinx.com:ip:fir_compiler fir_0 {
   SAMPLE_FREQUENCY 0.768
   CLOCK_FREQUENCY 122.88
   OUTPUT_ROUNDING_MODE Convergent_Rounding_to_Even
-  OUTPUT_WIDTH 34
+  OUTPUT_WIDTH 32
   HAS_ARESETN true
 } {
   S_AXIS_DATA conv_0/M_AXIS
@@ -178,7 +178,7 @@ cell xilinx.com:ip:fir_compiler fir_0 {
 cell xilinx.com:ip:axis_subset_converter subset_0 {
   S_TDATA_NUM_BYTES.VALUE_SRC USER
   M_TDATA_NUM_BYTES.VALUE_SRC USER
-  S_TDATA_NUM_BYTES 5
+  S_TDATA_NUM_BYTES 4
   M_TDATA_NUM_BYTES 4
   TDATA_REMAP {tdata[31:0]}
 } {
