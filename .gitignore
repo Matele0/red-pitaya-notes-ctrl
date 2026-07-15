@@ -14,3 +14,4 @@ uImage
 projects/*/server/sdr-receiver-hpsdr
 projects/*/server/sdr-transceiver-hpsdr
 projects/*/server/sdr-transceiver-hpsdr-thetis
+.cache/

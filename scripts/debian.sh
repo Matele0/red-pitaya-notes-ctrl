@@ -147,14 +147,14 @@ fi
 cp -r debian/etc $root_dir/
 
 # Download and cache ft8d and wsprd tarballs on host
-mkdir -p tmp
-test -f tmp/ft8d.tar.gz || curl -L https://github.com/pavel-demin/ft8d/archive/master.tar.gz -o tmp/ft8d.tar.gz
-test -f tmp/wsprd.tar.gz || curl -L https://github.com/pavel-demin/wsprd/archive/master.tar.gz -o tmp/wsprd.tar.gz
+mkdir -p .cache
+test -f .cache/ft8d.tar.gz || curl -L https://github.com/pavel-demin/ft8d/archive/master.tar.gz -o .cache/ft8d.tar.gz
+test -f .cache/wsprd.tar.gz || curl -L https://github.com/pavel-demin/wsprd/archive/master.tar.gz -o .cache/wsprd.tar.gz
 
 # Copy apps and projects
 mkdir -p $root_dir/apps
-cp tmp/ft8d.tar.gz $root_dir/apps/
-cp tmp/wsprd.tar.gz $root_dir/apps/
+cp .cache/ft8d.tar.gz $root_dir/apps/ft8d.tar.gz
+cp .cache/wsprd.tar.gz $root_dir/apps/wsprd.tar.gz
 cp -a alpine/apps/* $root_dir/apps/
 cp -f $root_dir/apps/index_122_88.html $root_dir/apps/index.html
 
@@ -193,13 +193,13 @@ mount -t proc /proc $root_dir/proc
 mount -t sysfs /sys $root_dir/sys
 mount --bind /dev $root_dir/dev
 mount --bind /dev/pts $root_dir/dev/pts
-mkdir -p tmp/apt-cache-debian
+mkdir -p .cache/apt-cache-debian
 mkdir -p $root_dir/var/cache/apt/archives
-mount --bind tmp/apt-cache-debian $root_dir/var/cache/apt/archives
+mount --bind .cache/apt-cache-debian $root_dir/var/cache/apt/archives
 
-mkdir -p tmp/apps-cache-debian
+mkdir -p .cache/apps-cache-debian
 mkdir -p $root_dir/var/tmp/apps-cache
-mount --bind tmp/apps-cache-debian $root_dir/var/tmp/apps-cache
+mount --bind .cache/apps-cache-debian $root_dir/var/tmp/apps-cache
 
 chroot $root_dir <<- EOF_CHROOT
 export LANG=C
