@@ -1,3 +1,4 @@
+package require hsi
 
 set project_name [lindex $argv 0]
 

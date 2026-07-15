@@ -13,7 +13,7 @@ PART = xc7z020clg400-1
 PROC = ps7_cortexa9_0
 
 VIVADO = vivado -nolog -nojournal -mode batch
-XSCT = xsct
+XSCT = xsdb
 BOOTGEN = bootgen
 
 RM = rm -rf
@@ -34,7 +34,7 @@ DTREE_TAR = tmp/device-tree-xlnx-$(DTREE_TAG).tar.gz
 ifeq ($(shell uname -r | grep -q -i microsoft && echo yes),yes)
   XILINX_WIN_DIR ?= D:/AMDDesignTools/2026.1
   VIVADO = cmd.exe /c "$(XILINX_WIN_DIR)/Vivado/bin/vivado.bat" -nolog -nojournal -mode batch
-  XSCT = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/xsct.bat"
+  XSCT = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/xsdb.bat"
   BOOTGEN = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/bootgen.bat"
 
   # Speed up Linux kernel build and avoid NTFS case-insensitivity issues by extracting and building in WSL ext4 filesystem
