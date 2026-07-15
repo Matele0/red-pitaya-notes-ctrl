@@ -1,5 +1,5 @@
-if [ -f /opt/Xilinx/2025.2/Vitis/settings64.sh ]; then
-  source /opt/Xilinx/2025.2/Vitis/settings64.sh
+if [ -f /opt/Xilinx/2026.1/Vitis/settings64.sh ]; then
+  source /opt/Xilinx/2026.1/Vitis/settings64.sh
 fi
 
 set -e

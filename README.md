@@ -46,7 +46,7 @@ To set up your WSL environment (Ubuntu/Debian) and build the projects:
    ```
 
 2. **Build the Project**:
-   Ensure your Xilinx tools (Vivado, Vitis, Bootgen) are installed on Windows (default path: `D:/AMDDesignTools/2025.2`), then compile using `make`:
+   Ensure your Xilinx tools (Vivado, Vitis, Bootgen) are installed on Windows (default path: `D:/AMDDesignTools/2026.1`), then compile using `make`:
    ```bash
    make NAME=led_blinker
    ```

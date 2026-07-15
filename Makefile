@@ -20,7 +20,7 @@ RM = rm -rf
 
 INITRAMFS_TAG = 3.24
 LINUX_TAG = 6.18
-DTREE_TAG = xilinx_v2025.2
+DTREE_TAG = xilinx_v2026.1
 
 # Detect WSL (Windows Subsystem for Linux)
 INITRAMFS_DIR = tmp/initramfs-$(INITRAMFS_TAG)
@@ -32,7 +32,7 @@ DTREE_TAR = tmp/device-tree-xlnx-$(DTREE_TAG).tar.gz
 
 # Detect WSL (Windows Subsystem for Linux)
 ifeq ($(shell uname -r | grep -q -i microsoft && echo yes),yes)
-  XILINX_WIN_DIR ?= D:/AMDDesignTools/2025.2
+  XILINX_WIN_DIR ?= D:/AMDDesignTools/2026.1
   VIVADO = cmd.exe /c "$(XILINX_WIN_DIR)/Vivado/bin/vivado.bat" -nolog -nojournal -mode batch
   XSCT = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/xsct.bat"
   BOOTGEN = cmd.exe /c "$(XILINX_WIN_DIR)/Vitis/bin/bootgen.bat"
