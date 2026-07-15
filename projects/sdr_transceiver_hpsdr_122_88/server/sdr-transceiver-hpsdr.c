@@ -54,6 +54,20 @@ volatile int16_t *tx_level, *dac_level;
 volatile uint8_t *gpio_in, *gpio_out, *rx_rst, *tx_rst, *lo_rst;
 volatile uint32_t *fifo, *codec, *xadc;
 
+/*
+ * Copy from memory-mapped FIFO using explicit 32-bit volatile reads.
+ * Standard memcpy() must NOT be used for FIFO reads because glibc's
+ * NEON-optimized memcpy uses prefetch (pld) instructions and 128-bit
+ * SIMD loads that corrupt hardware FIFO data.
+ */
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
+
 const uint32_t freq_min = 0;
 const uint32_t freq_max = 61440000;
 
@@ -1555,12 +1569,12 @@ void *handler_ep6(void *arg)
 
     if(i2c_codec && --rate_counter == 0)
     {
-      memcpy(audio, codec, m * n * 8);
+      fifo_read(audio, codec, m * n * 8);
       rate_counter = 1 << rate;
       k = 0;
     }
 
-    memcpy(data, fifo, m * n * 64);
+    fifo_read(data, fifo, m * n * 64);
 
     data_offset = 0;
     for(i = 0; i < m; ++i)

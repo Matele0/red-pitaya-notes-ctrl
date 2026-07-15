@@ -20,6 +20,13 @@ volatile uint16_t *rx_rate, *rx_cntr;
 volatile uint8_t *rx_rst;
 volatile uint8_t *rx_data;
 
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
 int receivers = 1;
 
 int sock_ep2;
@@ -316,7 +323,7 @@ void *handler_ep6(void *arg)
 
     while(*rx_cntr < m * n * 2) usleep(1000);
 
-    memcpy(data, rx_data, m * n * 96);
+    fifo_read(data, rx_data, m * n * 96);
 
     data_offset = 0;
     for(i = 0; i < m; ++i)

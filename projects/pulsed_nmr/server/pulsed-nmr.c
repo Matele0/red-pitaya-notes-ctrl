@@ -18,6 +18,13 @@
 
 #define ADDR_DAC 0x0F /* AD5622 address 3 */
 
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
 ssize_t i2c_write_data16(int fd, uint16_t data)
 {
   uint8_t buffer[2];
@@ -227,7 +234,7 @@ int main(int argc, char *argv[])
             if(*rst & 1 && *rx_data_enbl == 0 && *rx_data_cntr < n * 4) break;
             if(*rx_data_cntr >= n * 4)
             {
-              memcpy(buffer, rx_data_fifo, n * 16);
+              fifo_read(buffer, rx_data_fifo, n * 16);
               if(send(sock_client, buffer, n * 16, MSG_NOSIGNAL) < 0) break;
               counter += n;
             }

@@ -14,6 +14,13 @@
 volatile uint16_t *rx_cntr;
 volatile float *rx_data;
 
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
 int sock_thread = -1;
 uint32_t rate_thread = 10;
 uint32_t size_thread = 5000;
@@ -227,7 +234,7 @@ void *read_handler(void *arg)
 
     if(i < 11)
     {
-      memcpy(buffer, rx_data, 16);
+      fifo_read(buffer, rx_data, 16);
     }
     else
     {

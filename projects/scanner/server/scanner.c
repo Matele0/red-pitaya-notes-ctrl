@@ -10,6 +10,14 @@
 #include <netinet/in.h>
 #include <arpa/inet.h>
 
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
+
 int main()
 {
   int fd, sock_server, sock_client;
@@ -205,7 +213,7 @@ int main()
             if(*rd_cntr < n * 2) usleep(500);
             if(*rd_cntr >= n * 2 && counter < size)
             {
-              memcpy(buffer, fifo, n * 8);
+              fifo_read(buffer, fifo, n * 8);
               if(send(sock_client, buffer, n * 8, MSG_NOSIGNAL) < 0) break;
               counter += n;
             }

@@ -18,6 +18,13 @@ volatile uint32_t *rx_freq, *tx_freq;
 volatile uint16_t *rx_rate, *rx_cntr, *tx_rate, *tx_cntr;
 volatile uint8_t *gpio, *rx_rst, *rx_sync, *tx_rst, *tx_sync;
 
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
 int sock_thread[4] = {-1, -1, -1, -1};
 
 void *rx_ctrl_handler(void *arg);
@@ -236,7 +243,7 @@ void *rx_data_handler(void *arg)
 
     while(*rx_cntr < 4096) usleep(500);
 
-    memcpy(buffer, fifo, 16384);
+    fifo_read(buffer, fifo, 16384);
     if(send(sock_client, buffer, 16384, MSG_NOSIGNAL) < 0) break;
   }
 

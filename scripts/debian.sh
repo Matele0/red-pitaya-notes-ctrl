@@ -142,6 +142,8 @@ history -c
 sync
 EOF_CHROOT
 
+fi
+
 cp -r debian/etc $root_dir/
 
 # Download and cache ft8d and wsprd tarballs on host
@@ -153,7 +155,7 @@ test -f tmp/wsprd.tar.gz || curl -L https://github.com/pavel-demin/wsprd/archive
 mkdir -p $root_dir/apps
 cp tmp/ft8d.tar.gz $root_dir/apps/
 cp tmp/wsprd.tar.gz $root_dir/apps/
-cp -r alpine/apps/* $root_dir/apps/
+cp -a alpine/apps/* $root_dir/apps/
 cp -f $root_dir/apps/index_122_88.html $root_dir/apps/index.html
 
 projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 vna_122_88"
@@ -161,8 +163,8 @@ projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_re
 for p in $projects_122_88
 do
   mkdir -p $root_dir/apps/$p
-  cp -r projects/$p/server/* $root_dir/apps/$p/
-  cp -r projects/$p/app/* $root_dir/apps/$p/
+  cp -a projects/$p/server/* $root_dir/apps/$p/
+  cp -a projects/$p/app/* $root_dir/apps/$p/
   cp tmp/$p.bit $root_dir/apps/$p/
 done
 
@@ -191,9 +193,13 @@ mount -t proc /proc $root_dir/proc
 mount -t sysfs /sys $root_dir/sys
 mount --bind /dev $root_dir/dev
 mount --bind /dev/pts $root_dir/dev/pts
-mkdir -p /var/tmp/apt-cache-debian
+mkdir -p tmp/apt-cache-debian
 mkdir -p $root_dir/var/cache/apt/archives
-mount --bind /var/tmp/apt-cache-debian $root_dir/var/cache/apt/archives
+mount --bind tmp/apt-cache-debian $root_dir/var/cache/apt/archives
+
+mkdir -p tmp/apps-cache-debian
+mkdir -p $root_dir/var/tmp/apps-cache
+mount --bind tmp/apps-cache-debian $root_dir/var/tmp/apps-cache
 
 chroot $root_dir <<- EOF_CHROOT
 export LANG=C
@@ -221,7 +227,11 @@ if [ ! -d /apps/ft8d ]; then
   mkdir -p \$ft8d_dir
   tar -zxf \$ft8d_tar --strip-components=1 --directory=\$ft8d_dir
   rm -f \$ft8d_tar
+  if [ -f /var/tmp/apps-cache/ft8d.tar.gz ]; then
+    tar -xzf /var/tmp/apps-cache/ft8d.tar.gz -C \$ft8d_dir
+  fi
   make -C \$ft8d_dir
+  tar -czf /var/tmp/apps-cache/ft8d.tar.gz -C \$ft8d_dir .
 fi
 
 if [ ! -d /apps/wsprd ]; then
@@ -230,7 +240,11 @@ if [ ! -d /apps/wsprd ]; then
   mkdir -p \$wsprd_dir
   tar -zxf \$wsprd_tar --strip-components=1 --directory=\$wsprd_dir
   rm -f \$wsprd_tar
+  if [ -f /var/tmp/apps-cache/wsprd.tar.gz ]; then
+    tar -xzf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir
+  fi
   make -C \$wsprd_dir
+  tar -czf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir .
 fi
 
 # Compile all applications
@@ -238,11 +252,15 @@ projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_re
 
 for p in server \$projects_122_88
 do
-  make -C /apps/\$p clean
+  if [ -f /var/tmp/apps-cache/\$p.tar.gz ]; then
+    tar -xzf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p
+  fi
   make -C /apps/\$p
+  tar -czf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p .
 done
 EOF_CHROOT
 
+umount $root_dir/var/tmp/apps-cache
 umount $root_dir/var/cache/apt/archives
 umount $root_dir/dev/pts
 umount $root_dir/dev

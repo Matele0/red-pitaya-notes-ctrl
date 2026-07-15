@@ -14,6 +14,20 @@
 
 #define TCP_PORT 1001
 
+/*
+ * Copy from memory-mapped FIFO using explicit 32-bit volatile reads.
+ * Standard memcpy() must NOT be used for FIFO reads because glibc's
+ * NEON-optimized memcpy uses prefetch (pld) instructions and 128-bit
+ * SIMD loads that corrupt hardware FIFO data.
+ */
+static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
+{
+  volatile uint32_t *s = (volatile uint32_t *)src;
+  uint32_t *d = (uint32_t *)dst;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
+
 struct control
 {
   int32_t inps, rate;
@@ -138,7 +152,7 @@ int main(int argc, char *argv[])
 
       if(*rx_cntr >= 1024)
       {
-        memcpy(buffer, fifo, 65536);
+        fifo_read(buffer, fifo, 65536);
         if(send(sock_client, buffer, 65536, MSG_NOSIGNAL) < 0) break;
       }
       else
