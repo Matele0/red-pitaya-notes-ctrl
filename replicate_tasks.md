@@ -154,6 +154,8 @@ We modified `sdr-transceiver-hpsdr.c` to read the Pico ADC registers via `/dev/i
 
 ---
 
+> **Retired (sections 3–6):** `scripts/debian-122_88.sh` and the `red-pitaya-bazaar` / `sdr-transceiver-hpsdr-autostart` services have been removed. The 122.88 MHz Debian image is now built by `scripts/debian.sh` (apps in `/apps`, started by `apps.service`), and `helpers/build-debian-122_88.sh` delegates to `helpers/build-debian.sh`. The notes below are kept for history only.
+
 ## 3. Systemd Service Configurations (`debian/etc/systemd/system/`)
 
 We added systemd service descriptors directly into the Debian configuration tree so they are automatically included and enabled in the final rootfs.
