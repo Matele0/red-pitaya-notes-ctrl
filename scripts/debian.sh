@@ -199,7 +199,8 @@ cp -f $root_dir/apps/index_122_88.html $root_dir/apps/index.html
 
 projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 vna_122_88"
 
-for p in $projects_122_88
+# common_tools has no bitstream; the ft8/wspr scripts use its helpers
+for p in common_tools $projects_122_88
 do
   mkdir -p $root_dir/apps/$p
   # Some projects (e.g. led_blinker, ft8, wspr) have no server directory
@@ -208,7 +209,9 @@ do
       cp -a projects/$p/$d/* $root_dir/apps/$p/
     fi
   done
-  cp tmp/$p.bit $root_dir/apps/$p/
+  if [ -f tmp/$p.bit ]; then
+    cp tmp/$p.bit $root_dir/apps/$p/
+  fi
 done
 
 # Run SDR/instrumentation servers with real-time priority (SCHED_FIFO 99)
@@ -294,7 +297,7 @@ rm -f /apps/ft8d.tar.gz /apps/wsprd.tar.gz
 # Compile all applications
 projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 vna_122_88"
 
-for p in server \$projects_122_88
+for p in server common_tools \$projects_122_88
 do
   # Skip projects with nothing to compile (e.g. led_blinker)
   [ -f /apps/\$p/Makefile ] || continue
