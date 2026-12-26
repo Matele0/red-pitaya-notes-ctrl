@@ -169,8 +169,12 @@ projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_re
 for p in $projects_122_88
 do
   mkdir -p $root_dir/apps/$p
-  cp -a projects/$p/server/* $root_dir/apps/$p/
-  cp -a projects/$p/app/* $root_dir/apps/$p/
+  # Some projects (e.g. led_blinker, ft8, wspr) have no server directory
+  for d in server app; do
+    if [ -d projects/$p/$d ]; then
+      cp -a projects/$p/$d/* $root_dir/apps/$p/
+    fi
+  done
   cp tmp/$p.bit $root_dir/apps/$p/
 done
 
@@ -258,6 +262,8 @@ projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_re
 
 for p in server \$projects_122_88
 do
+  # Skip projects with nothing to compile (e.g. led_blinker)
+  [ -f /apps/\$p/Makefile ] || continue
   if [ -f /var/tmp/apps-cache/\$p.tar.gz ]; then
     tar -xzf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p
   fi
