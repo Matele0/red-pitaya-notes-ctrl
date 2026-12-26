@@ -44,7 +44,7 @@ mkdir -p $modules_dir/kernel
 
 find $linux_dir -name \*.ko -printf '%P\0' | tar --directory=$linux_dir --owner=0 --group=0 --null --files-from=- -zcf - | tar -zxf - --directory=$modules_dir/kernel
 
-cp $linux_dir/modules.order $linux_dir/modules.builtin $modules_dir/
+cp $linux_dir/modules.order $linux_dir/modules.builtin $linux_dir/modules.builtin.modinfo $modules_dir/
 
 depmod -a -b alpine-modloop $linux_ver
 
