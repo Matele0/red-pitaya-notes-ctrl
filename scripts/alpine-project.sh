@@ -6,11 +6,17 @@ tools_url=$alpine_url/main/armv7/$tools_tar
 firmware_tar=linux-firmware-other-20260519-r0.apk
 firmware_url=$alpine_url/main/armv7/$firmware_tar
 
-linux_dir=tmp/linux-6.18
-if [ -d /tmp/linux-6.18 ]; then
-  linux_dir=/tmp/linux-6.18
+# Kernel tree from the Makefile's LINUX_TAG, exact version from the built kernel
+linux_tag=`sed -n 's/^LINUX_TAG *= *//p' Makefile | tr -d '\r'`
+linux_dir=tmp/linux-$linux_tag
+if [ -d /tmp/linux-$linux_tag ]; then
+  linux_dir=/tmp/linux-$linux_tag
 fi
-linux_ver=6.18.38-xilinx
+linux_ver=`cat $linux_dir/include/config/kernel.release 2>/dev/null`
+if [ -z "$linux_ver" ]; then
+  echo "ERROR: no built kernel found in $linux_dir, run make first" >&2
+  exit 1
+fi
 
 modules_dir=alpine-modloop/lib/modules/$linux_ver
 

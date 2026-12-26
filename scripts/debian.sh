@@ -1,13 +1,19 @@
 device=$1
 
+# Kernel tree from the Makefile's LINUX_TAG, exact version from the built kernel
+linux_tag=`sed -n 's/^LINUX_TAG *= *//p' Makefile | tr -d '\r'`
+linux_dir=tmp/linux-$linux_tag
+if [ -d /tmp/linux-$linux_tag ]; then
+  linux_dir=/tmp/linux-$linux_tag
+fi
+linux_ver=`cat $linux_dir/include/config/kernel.release 2>/dev/null`
+if [ -z "$linux_ver" ]; then
+  echo "ERROR: no built kernel found in $linux_dir, run make first" >&2
+  exit 1
+fi
+
 boot_dir=`mktemp -d /var/tmp/BOOT.XXXXXXXXXX`
 root_dir=`mktemp -d /var/tmp/ROOT.XXXXXXXXXX`
-
-linux_dir=tmp/linux-6.18
-if [ -d /tmp/linux-6.18 ]; then
-  linux_dir=/tmp/linux-6.18
-fi
-linux_ver=6.18.38-xilinx
 
 # Choose mirror automatically, depending the geographic and network location
 mirror=http://deb.debian.org/debian
