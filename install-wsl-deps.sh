@@ -38,6 +38,10 @@ PACKAGES=(
     "gcc-arm-linux-gnueabihf"
     "g++-arm-linux-gnueabihf"
 
+    # Bare-metal ARM toolchain (FSBL is rebuilt in WSL after patching)
+    "gcc-arm-none-eabi"
+    "libnewlib-arm-none-eabi"
+
     # Kernel compilation dependencies
     "bc"
     "bison"

@@ -1,6 +1,10 @@
 package require hsi
 
 # Set path to the compiler
+if {![info exists env(XILINX_VITIS)]} {
+    puts stderr "ERROR: XILINX_VITIS is not set. Source Vitis settings64.sh or run via xsdb.bat."
+    exit 1
+}
 set platform_dir "lin"
 set sep ":"
 if {$tcl_platform(platform) eq "windows"} {

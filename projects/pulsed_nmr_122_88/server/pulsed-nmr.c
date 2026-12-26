@@ -25,6 +25,16 @@ static inline void fifo_read(void *dst, volatile void *src, size_t bytes)
   size_t n = bytes / 4;
   while(n--) *d++ = *s++;
 }
+
+/* Write to a memory-mapped FIFO using explicit 32-bit volatile stores. */
+static inline void fifo_write(volatile void *dst, const void *src, size_t bytes)
+{
+  volatile uint32_t *d = (volatile uint32_t *)dst;
+  const uint32_t *s = (const uint32_t *)src;
+  size_t n = bytes / 4;
+  while(n--) *d++ = *s++;
+}
+
 ssize_t i2c_write_data16(int fd, uint16_t data)
 {
   uint8_t buffer[2];
@@ -242,14 +252,14 @@ int main(int argc, char *argv[])
             /* write TX events to FIFO */
             while(*tx_evts_cntr < 16380 && tx_evts_pos < tx_evts_len)
             {
-              memcpy(tx_evts_fifo, tx_evts + tx_evts_pos * 2, 16);
+              fifo_write(tx_evts_fifo, tx_evts + tx_evts_pos * 2, 16);
               ++tx_evts_pos;
             }
 
             /* write RX events to FIFO */
             while(*rx_evts_cntr < 8190 && rx_evts_pos < rx_evts_len)
             {
-              memcpy(rx_evts_fifo, rx_evts + rx_evts_pos, 8);
+              fifo_write(rx_evts_fifo, rx_evts + rx_evts_pos, 8);
               ++rx_evts_pos;
             }
 

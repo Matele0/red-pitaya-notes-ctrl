@@ -13,6 +13,7 @@ PART = xc7z020clg400-1
 PROC = ps7_cortexa9_0
 
 VIVADO = vivado -nolog -nojournal -mode batch
+# XSCT is disabled in Vitis 2026.1; xsdb runs the same hsi Tcl scripts
 XSCT = xsdb
 BOOTGEN = bootgen
 
