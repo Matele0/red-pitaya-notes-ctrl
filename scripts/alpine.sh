@@ -1,3 +1,8 @@
+# Usage: sh scripts/alpine.sh [122_88]
+# Without an argument all 125 MHz and 122.88 MHz projects are packaged;
+# with 122_88 only the 122.88 MHz projects (plus common_tools) are.
+variant=$1
+
 alpine_url=http://dl-cdn.alpinelinux.org/alpine/v3.24
 
 tools_tar=apk-tools-static-3.0.6-r0.apk
@@ -73,12 +78,24 @@ projects="common_tools led_blinker mcpha playground pulsed_nmr sdr_receiver sdr_
 
 projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 vna_122_88"
 
+if [ "$variant" = "122_88" ]; then
+  # 122_88 apps (ft8, wspr) still use helpers from common_tools
+  projects="common_tools"
+  zip_suffix="-122_88"
+fi
+
 for p in $projects $projects_122_88
 do
   mkdir -p $root_dir/media/mmcblk0p1/apps/$p
-  cp -r projects/$p/server/* $root_dir/media/mmcblk0p1/apps/$p/
-  cp -r projects/$p/app/* $root_dir/media/mmcblk0p1/apps/$p/
-  cp tmp/$p.bit $root_dir/media/mmcblk0p1/apps/$p/
+  # Not every project has a server/ or app/ directory or a bitstream
+  for d in server app; do
+    if [ -d projects/$p/$d ]; then
+      cp -r projects/$p/$d/* $root_dir/media/mmcblk0p1/apps/$p/
+    fi
+  done
+  if [ -f tmp/$p.bit ]; then
+    cp tmp/$p.bit $root_dir/media/mmcblk0p1/apps/$p/
+  fi
 done
 
 # Download and cache ft8d and wsprd tarballs on host
@@ -182,6 +199,7 @@ make -C \$wsprd_dir
 
 for p in server $projects $projects_122_88
 do
+  [ -f /media/mmcblk0p1/apps/\$p/Makefile ] || continue
   make -C /media/mmcblk0p1/apps/\$p clean
   make -C /media/mmcblk0p1/apps/\$p
 done
@@ -199,6 +217,6 @@ hostname -F /etc/hostname
 
 rm -rf $root_dir alpine-apk
 
-zip -r red-pitaya-alpine-3.24-armv7-`date +%Y%m%d`.zip apps boot.bin cache modloop red-pitaya.apkovl.tar.gz wifi
+zip -r red-pitaya-alpine-3.24-armv7-`date +%Y%m%d`$zip_suffix.zip apps boot.bin cache modloop red-pitaya.apkovl.tar.gz wifi
 
 rm -rf apps cache modloop red-pitaya.apkovl.tar.gz wifi
