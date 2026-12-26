@@ -246,7 +246,7 @@ if [ ! -d /apps/ft8d ]; then
   tar -zxf \$ft8d_tar --strip-components=1 --directory=\$ft8d_dir
   rm -f \$ft8d_tar
   if [ -f /var/tmp/apps-cache/ft8d.tar.gz ]; then
-    tar -xzf /var/tmp/apps-cache/ft8d.tar.gz -C \$ft8d_dir
+    tar --skip-old-files -xzf /var/tmp/apps-cache/ft8d.tar.gz -C \$ft8d_dir
   fi
   make -C \$ft8d_dir
   tar -czf /var/tmp/apps-cache/ft8d.tar.gz -C \$ft8d_dir .
@@ -259,7 +259,7 @@ if [ ! -d /apps/wsprd ]; then
   tar -zxf \$wsprd_tar --strip-components=1 --directory=\$wsprd_dir
   rm -f \$wsprd_tar
   if [ -f /var/tmp/apps-cache/wsprd.tar.gz ]; then
-    tar -xzf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir
+    tar --skip-old-files -xzf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir
   fi
   make -C \$wsprd_dir
   tar -czf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir .
@@ -272,8 +272,10 @@ for p in server \$projects_122_88
 do
   # Skip projects with nothing to compile (e.g. led_blinker)
   [ -f /apps/\$p/Makefile ] || continue
+  # Restore only build outputs from the cache: --skip-old-files keeps the
+  # fresh sources copied from projects/, so make rebuilds anything changed
   if [ -f /var/tmp/apps-cache/\$p.tar.gz ]; then
-    tar -xzf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p
+    tar --skip-old-files -xzf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p
   fi
   make -C /apps/\$p
   tar -czf /var/tmp/apps-cache/\$p.tar.gz -C /apps/\$p .
