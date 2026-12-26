@@ -15,6 +15,26 @@ fi
 boot_dir=`mktemp -d /var/tmp/BOOT.XXXXXXXXXX`
 root_dir=`mktemp -d /var/tmp/ROOT.XXXXXXXXXX`
 
+# Mount virtual filesystems and the host apt cache into the chroot
+mount_chroot() {
+  mkdir -p $root_dir/proc $root_dir/sys $root_dir/dev
+  mount -t proc /proc $root_dir/proc
+  mount -t sysfs /sys $root_dir/sys
+  mount --bind /dev $root_dir/dev
+  mount --bind /dev/pts $root_dir/dev/pts
+  mkdir -p .cache/apt-cache-debian
+  mkdir -p $root_dir/var/cache/apt/archives
+  mount --bind .cache/apt-cache-debian $root_dir/var/cache/apt/archives
+}
+
+umount_chroot() {
+  umount $root_dir/var/cache/apt/archives
+  umount $root_dir/dev/pts
+  umount $root_dir/dev
+  umount $root_dir/sys
+  umount $root_dir/proc
+}
+
 # Choose mirror automatically, depending the geographic and network location
 mirror=http://deb.debian.org/debian
 
@@ -103,16 +123,22 @@ if [ $skip_bootstrap -eq 0 ]; then
 
   rm $root_dir/etc/apt/sources.list
 
-cp -r debian/etc/apt $root_dir/etc/
-cp -r debian/etc/systemd $root_dir/etc/
+  cp -r debian/etc/apt $root_dir/etc/
+  cp -r debian/etc/systemd $root_dir/etc/
+
+  # Second stage runs on its own: it installs the packages debootstrap left
+  # in /var/cache/apt/archives, so the apt cache must not be mounted yet
+  chroot $root_dir /debootstrap/debootstrap --second-stage
+
+  # Mount virtual filesystems and the host apt cache, so downloaded
+  # packages land in .cache/apt-cache-debian instead of the image
+  mount_chroot
 
   chroot $root_dir <<- EOF_CHROOT
 export LANG=C
 export LC_ALL=C
 export DEBIAN_FRONTEND=noninteractive
 export PATH=/usr/local/sbin:/usr/local/bin:/usr/sbin:/usr/bin:/sbin:/bin
-
-/debootstrap/debootstrap --second-stage
 
 apt-get update
 apt-get -y upgrade
@@ -146,8 +172,6 @@ sed -i 's/^#PermitRootLogin.*/PermitRootLogin yes/' etc/ssh/sshd_config
 
 echo root:$passwd | chpasswd
 
-  # apt-get clean
-
 service chrony stop
 service ssh stop
 
@@ -156,6 +180,7 @@ history -c
 sync
 EOF_CHROOT
 
+  umount_chroot
 fi
 
 cp -r debian/etc $root_dir/
@@ -207,13 +232,11 @@ chmod +x $root_dir/apps/apps-start.sh
 cp /etc/resolv.conf $root_dir/etc/
 cp /usr/bin/qemu-arm-static $root_dir/usr/bin/
 
-mount -t proc /proc $root_dir/proc
-mount -t sysfs /sys $root_dir/sys
-mount --bind /dev $root_dir/dev
-mount --bind /dev/pts $root_dir/dev/pts
-mkdir -p .cache/apt-cache-debian
-mkdir -p $root_dir/var/cache/apt/archives
-mount --bind .cache/apt-cache-debian $root_dir/var/cache/apt/archives
+# Drop packages left in the image by older base builds before the host
+# apt cache is mounted over the directory
+rm -f $root_dir/var/cache/apt/archives/*.deb
+
+mount_chroot
 
 mkdir -p .cache/apps-cache-debian
 mkdir -p $root_dir/var/tmp/apps-cache
@@ -265,6 +288,9 @@ if [ ! -d /apps/wsprd ]; then
   tar -czf /var/tmp/apps-cache/wsprd.tar.gz -C \$wsprd_dir .
 fi
 
+# Source tarballs are only needed for a first build; never ship them
+rm -f /apps/ft8d.tar.gz /apps/wsprd.tar.gz
+
 # Compile all applications
 projects_122_88="led_blinker_122_88 pulsed_nmr_122_88 sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 vna_122_88"
 
@@ -283,11 +309,7 @@ done
 EOF_CHROOT
 
 umount $root_dir/var/tmp/apps-cache
-umount $root_dir/var/cache/apt/archives
-umount $root_dir/dev/pts
-umount $root_dir/dev
-umount $root_dir/sys
-umount $root_dir/proc
+umount_chroot
 
 rm $root_dir/usr/bin/qemu-arm-static
 rm $root_dir/etc/resolv.conf

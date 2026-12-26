@@ -12,7 +12,7 @@ make NAME=led_blinker_122_88 PART=xc7z020clg400-1 all
 
 PRJS="sdr_receiver_122_88 sdr_receiver_hpsdr_122_88 sdr_receiver_wide_122_88 sdr_transceiver_122_88 sdr_transceiver_ft8_122_88 sdr_transceiver_hpsdr_122_88 sdr_transceiver_wspr_122_88 pulsed_nmr_122_88 vna_122_88"
 
-printf "%s\n" $PRJS | xargs -n 1 -P $JOBS -I {} make NAME={} PART=xc7z020clg400-1 bit
+printf "%s\n" $PRJS | xargs -P $JOBS -I {} make NAME={} PART=xc7z020clg400-1 bit
 
 BASE_IMG="/var/tmp/debian-base.img"
 DEST_IMG="red-pitaya-debian-13-armhf-$DATE.img"
