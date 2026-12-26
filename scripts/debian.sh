@@ -72,7 +72,15 @@ cp boot-rootfs.bin $boot_dir/boot.bin
 # Install Debian base system to the root file system
 
 if [ $skip_bootstrap -eq 0 ]; then
-  debootstrap --foreign --arch $arch --cache-dir=/var/tmp/debootstrap-cache-$distro-$arch $distro $root_dir $mirror
+  # debootstrap refuses a --cache-dir that does not exist yet
+  debootstrap_cache=/var/tmp/debootstrap-cache-$distro-$arch
+  mkdir -p $debootstrap_cache
+  if ! debootstrap --foreign --arch $arch --cache-dir=$debootstrap_cache $distro $root_dir $mirror; then
+    echo "ERROR: debootstrap failed, aborting" >&2
+    umount $boot_dir $root_dir
+    rmdir $boot_dir $root_dir
+    exit 1
+  fi
 fi
 
 # Install Linux modules
@@ -83,7 +91,7 @@ mkdir -p $modules_dir/kernel
 
 find $linux_dir -name \*.ko -printf '%P\0' | tar --directory=$linux_dir --owner=0 --group=0 --null --files-from=- -zcf - | tar -zxf - --directory=$modules_dir/kernel
 
-cp $linux_dir/modules.order $linux_dir/modules.builtin $modules_dir/
+cp $linux_dir/modules.order $linux_dir/modules.builtin $linux_dir/modules.builtin.modinfo $modules_dir/
 
 depmod -a -b $root_dir $linux_ver
 
